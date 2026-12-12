@@ -68,7 +68,7 @@ export default function ExplorePage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#FAF6EE]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#F7F4EE]"
         />
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
@@ -76,7 +76,7 @@ export default function ExplorePage() {
           </p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             Explore{" "}
-            <span className="akshar-gradient-text italic">
+            <span className="italic text-[#B83B24]">
               Literary Traditions
             </span>
           </h1>

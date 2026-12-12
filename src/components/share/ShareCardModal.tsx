@@ -158,14 +158,18 @@ export function ShareCardModal({
       role="dialog"
       aria-modal="true"
       aria-label="Export shareable literary card"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/45 p-4 backdrop-blur-md"
     >
-      <div className="relative my-auto w-full max-w-2xl rounded-2xl border border-border-warm bg-paper-elevated p-6 shadow-2xl">
+      <div className="ios-glass relative my-auto w-full max-w-2xl rounded-[30px] p-6 shadow-2xl">
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-3 h-1 w-10 rounded-full bg-black/15 sm:hidden"
+        />
         <button
           type="button"
           onClick={onClose}
           aria-label="Close share card modal"
-          className="absolute top-4 right-4 rounded-full p-1.5 text-ink-muted hover:bg-paper-muted"
+          className="ios-press absolute top-4 right-4 rounded-full bg-black/[0.06] p-2 text-ink-muted hover:bg-black/10"
         >
           <X className="h-4 w-4" />
         </button>

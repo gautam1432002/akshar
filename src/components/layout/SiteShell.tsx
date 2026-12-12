@@ -78,10 +78,10 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                      className={`ios-press rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
                         active
-                          ? "bg-ink text-[#FAF6EE] shadow-2xs"
-                          : "text-ink-muted hover:bg-black/5 hover:text-ink"
+                          ? "bg-[#111111] text-[#FAF7F2] shadow-2xs"
+                          : "text-ink-muted hover:bg-black/[0.05] hover:text-ink"
                       }`}
                     >
                       {item.label}
@@ -103,7 +103,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
               <Link
                 href="/studio/new"
-                className="akshar-btn-shine inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#B44C2E] via-[#C95C2B] to-[#D97706] px-4 py-1.5 text-xs font-medium text-white shadow-[0_6px_18px_-8px_rgba(180,76,46,0.75)] transition hover:-translate-y-0.5 sm:text-xs"
+                className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#B83B24] px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_-4px_rgba(184,59,36,0.55)] transition hover:bg-[#992E1A]"
               >
                 <Feather className="h-3.5 w-3.5" />
                 <span>Write</span>
@@ -234,26 +234,22 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {!isStudioFocus && (
-        <footer className="relative mt-12 overflow-hidden border-t border-[#2c2420] bg-[#141210] py-14 text-[#EDE6DB]">
+        <footer className="relative mt-16 overflow-hidden border-t border-white/10 bg-[#14151B] py-14 text-[#EDE8DF]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-12 right-10 select-none font-serif text-[180px] font-bold leading-none text-white/[0.03]"
           >
             अक्षर
           </div>
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#B44C2E] via-[#D97706] via-[#BE185D] to-[#2B4C7E]"
-          />
           <div className="relative z-10 mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-12 sm:px-6">
             <div className="sm:col-span-5">
               <div className="flex items-center gap-2.5">
-                <AksharNibEmblem className="h-7 w-7 text-[#F5BA6E]" />
+                <AksharNibEmblem className="h-7 w-7 text-[#E6BE8A]" />
                 <div className="flex items-baseline gap-2">
-                  <span className="font-serif text-xl font-semibold text-[#FFFDF9]">
+                  <span className="font-serif text-xl font-semibold text-white">
                     {BRAND.name}
                   </span>
-                  <span className="font-serif text-sm text-[#F5BA6E]">
+                  <span className="font-serif text-sm text-[#E6BE8A]">
                     {BRAND.hindiName}
                   </span>
                 </div>
@@ -262,7 +258,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                 {BRAND.subtitle}
               </p>
               {isDemoMode && (
-                <p className="mt-3 text-[11px] text-amber-300/80">
+                <p className="mt-3 text-[11px] text-amber-200/80">
                   Preview mode active (local browser storage). Connect Firebase in{" "}
                   <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[10px]">
                     .env.local
@@ -278,13 +274,13 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                   Discover
                 </p>
                 <div className="flex flex-col gap-2">
-                  <Link href="/" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/" className="transition hover:text-white">
                     Home Feed
                   </Link>
-                  <Link href="/explore" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/explore" className="transition hover:text-white">
                     Explore Shelves
                   </Link>
-                  <Link href="/search" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/search" className="transition hover:text-white">
                     Search Works
                   </Link>
                 </div>
@@ -294,16 +290,16 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                   Creators &amp; Trust
                 </p>
                 <div className="flex flex-col gap-2">
-                  <Link href="/studio/new" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/studio/new" className="transition hover:text-white">
                     Writing Studio
                   </Link>
-                  <Link href="/studio/earnings" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/studio/earnings" className="transition hover:text-white">
                     Creator Earnings
                   </Link>
-                  <Link href="/guidelines" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/guidelines" className="transition hover:text-white">
                     Content Guidelines
                   </Link>
-                  <Link href="/admin" className="transition hover:text-[#F5BA6E]">
+                  <Link href="/admin" className="transition hover:text-white">
                     Moderation
                   </Link>
                 </div>

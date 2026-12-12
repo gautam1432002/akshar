@@ -1,19 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #faf6ee;
-  --paper-elevated: #fffdf9;
-  --paper-muted: #f3ece0;
-  --ink: #1c1917;
-  --ink-muted: #57534e;
-  --accent: #b44c2e;
-  --accent-hover: #973c22;
-  --saffron: #d97706;
-  --rose: #be185d;
-  --indigo: #2b4c7e;
-  --teal: #0f766e;
-  --plum: #6d28d9;
-  --border-warm: #e5dccd;
+  --paper: #f7f4ee;
+  --paper-elevated: #ffffff;
+  --paper-muted: #ebe6dc;
+  --ink: #111111;
+  --ink-muted: #5c5750;
+  --accent: #b83b24;
+  --accent-hover: #992e1a;
+  --brass: #9a6b2f;
+  --midnight: #161822;
+  --sage: #2f5d50;
+  --border-warm: rgba(17, 17, 17, 0.085);
 }
 
 @theme inline {
@@ -25,7 +23,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-border-warm: var(--border-warm);
-  --font-sans: var(--font-inter), var(--font-noto-sans-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-sans-devanagari), -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), var(--font-noto-serif-devanagari), Georgia, serif;
 }
 
@@ -35,12 +33,6 @@ html {
 
 body {
   background-color: var(--paper);
-  background-image:
-    radial-gradient(at 10% 8%, rgba(217, 119, 6, 0.065) 0px, transparent 42%),
-    radial-gradient(at 92% 14%, rgba(190, 24, 93, 0.05) 0px, transparent 38%),
-    radial-gradient(at 85% 82%, rgba(43, 76, 126, 0.055) 0px, transparent 44%),
-    radial-gradient(at 14% 85%, rgba(15, 118, 110, 0.045) 0px, transparent 40%);
-  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -190,48 +182,67 @@ body {
   outline: none;
 }
 
-/* Liquid Glass 2.0 & Editorial Bento Surfaces */
+/* iOS Liquid Glass & Author-Grade Card Primitives */
+.ios-glass,
 .akshar-glass {
-  background: rgba(255, 253, 249, 0.74);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: 0 12px 36px -18px rgba(20, 18, 16, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 30px -12px rgba(17, 17, 17, 0.12),
+    0 1px 2px rgba(17, 17, 17, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+.ios-glass-dark,
 .akshar-glass-dark {
-  background: rgba(22, 19, 18, 0.76);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.45);
+  background: rgba(20, 22, 31, 0.84);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.55);
 }
 
-/* Tactile literary card elevation & transitions */
+.ios-spring {
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ios-press {
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 200ms ease,
+    box-shadow 220ms ease;
+}
+
+.ios-press:active {
+  transform: scale(0.965);
+}
+
+/* Tactile iOS + literary card elevation */
 .akshar-card-lift {
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 380ms cubic-bezier(0.32, 0.72, 0, 1),
     border-color 240ms ease;
+  box-shadow: 0 2px 10px -2px rgba(17, 17, 17, 0.04),
+    0 1px 2px rgba(17, 17, 17, 0.03);
 }
 
 .akshar-card-lift:hover {
   transform: translateY(-4px);
-  box-shadow: 0 22px 44px -20px rgba(20, 18, 16, 0.18),
-    0 10px 22px -14px rgba(180, 76, 46, 0.14);
+  box-shadow: 0 24px 44px -20px rgba(17, 17, 17, 0.14),
+    0 6px 16px -6px rgba(17, 17, 17, 0.06);
 }
 
 /* Editorial title ink underline sweep */
 .akshar-editorial-underline {
-  background-image: linear-gradient(90deg, #b44c2e, #d97706, #be185d);
-  background-size: 0% 2px;
+  background-image: linear-gradient(90deg, #b83b24, #9a6b2f);
+  background-size: 0% 1.5px;
   background-repeat: no-repeat;
   background-position: left bottom;
-  transition: background-size 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-size 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .group:hover .akshar-editorial-underline {
-  background-size: 100% 2px;
+  background-size: 100% 1.5px;
 }
 
 /* Hide scrollbars cleanly for horizontal pill shelves */
@@ -259,14 +270,14 @@ body {
   animation: aksharBarPulse 1.3s ease-in-out infinite;
 }
 
-/* Vibrant literary gradient headline text */
+/* Refined author-grade crimson-brass gradient text */
 .akshar-gradient-text {
-  background: linear-gradient(110deg, #b44c2e 0%, #d97706 42%, #be185d 76%, #2b4c7e 100%);
-  background-size: 200% auto;
+  background: linear-gradient(120deg, #b83b24 0%, #9a6b2f 52%, #7c2d12 100%);
+  background-size: 180% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: aksharGradientFlow 8s ease infinite;
+  animation: aksharGradientFlow 9s ease infinite;
 }
 
 @keyframes aksharGradientFlow {

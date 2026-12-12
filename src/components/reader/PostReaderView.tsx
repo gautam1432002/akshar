@@ -29,6 +29,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ProfessionBadge } from "@/components/ui/ProfessionBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FeedSkeleton } from "@/components/ui/Skeleton";
+import { IOSSegmentedControl } from "@/components/ui/IOSSegmentedControl";
 import { AmbientAudioPlayer } from "@/components/studio/AmbientAudioPlayer";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { TipModal } from "@/components/monetisation/TipModal";
@@ -57,9 +58,9 @@ type ReadingTheme = "light" | "sepia" | "dark";
 type FontSizeKey = "sm" | "base" | "lg" | "xl";
 
 const THEME_CLASSES: Record<ReadingTheme, string> = {
-  light: "bg-[#FAF7F2] text-[#1C1917]",
-  sepia: "bg-[#F3E9D7] text-[#2C2218]",
-  dark: "bg-[#171514] text-[#EDE7DF]",
+  light: "bg-[#F7F4EE] text-[#111111]",
+  sepia: "bg-[#F3E9D7] text-[#281F15]",
+  dark: "bg-[#14151B] text-[#EDE8DF]",
 };
 
 const FONT_SIZE_CLASSES: Record<FontSizeKey, string> = {
@@ -349,67 +350,50 @@ export function PostReaderView({ slug }: { slug: string }) {
               )}
             </div>
 
-            {/* Theme & Font Size Controls */}
+            {/* iOS Sliding Segmented Controls for Theme & Font Size */}
             <div className="flex items-center gap-2">
-              <div
-                role="group"
-                aria-label="Reading theme"
-                className="flex items-center rounded-full border border-current/15 p-0.5 text-xs"
-              >
-                <button
-                  type="button"
-                  onClick={() => setTheme("light")}
-                  className={`rounded-full px-2.5 py-1 transition ${
-                    theme === "light" ? "bg-accent text-white" : "opacity-70"
-                  }`}
-                  aria-label="Light reading theme"
-                >
-                  <Sun className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme("sepia")}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                    theme === "sepia" ? "bg-accent text-white" : "opacity-70"
-                  }`}
-                  aria-label="Sepia reading theme"
-                >
-                  Sepia
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme("dark")}
-                  className={`rounded-full px-2.5 py-1 transition ${
-                    theme === "dark" ? "bg-accent text-white" : "opacity-70"
-                  }`}
-                  aria-label="Dark reading theme"
-                >
-                  <Moon className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              <IOSSegmentedControl
+                ariaLabel="Reading theme"
+                size="sm"
+                tone={theme === "dark" ? "dark" : "light"}
+                value={theme}
+                onChange={setTheme}
+                options={[
+                  {
+                    value: "light",
+                    ariaLabel: "Light reading theme",
+                    label: <Sun className="h-3.5 w-3.5" />,
+                  },
+                  {
+                    value: "sepia",
+                    ariaLabel: "Sepia reading theme",
+                    label: <span>Sepia</span>,
+                  },
+                  {
+                    value: "dark",
+                    ariaLabel: "Dark reading theme",
+                    label: <Moon className="h-3.5 w-3.5" />,
+                  },
+                ]}
+              />
 
-              <div
-                role="group"
-                aria-label="Font size"
-                className="flex items-center rounded-full border border-current/15 p-0.5 text-xs"
-              >
-                {(["sm", "base", "lg", "xl"] as FontSizeKey[]).map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setFontSize(sz)}
-                    className={`rounded-full px-2 py-0.5 uppercase transition ${
-                      fontSize === sz
-                        ? "bg-accent text-white"
-                        : "opacity-70 hover:opacity-100"
-                    }`}
-                    aria-label={`Font size ${sz}`}
-                  >
-                    <Type className="inline h-3 w-3" />
-                    <span className="ml-0.5 text-[10px]">{sz}</span>
-                  </button>
-                ))}
-              </div>
+              <IOSSegmentedControl
+                ariaLabel="Font size"
+                size="sm"
+                tone={theme === "dark" ? "dark" : "light"}
+                value={fontSize}
+                onChange={setFontSize}
+                options={(["sm", "base", "lg", "xl"] as FontSizeKey[]).map((sz) => ({
+                  value: sz,
+                  ariaLabel: `Font size ${sz}`,
+                  label: (
+                    <span className="inline-flex items-center">
+                      <Type className="h-3 w-3" />
+                      <span className="ml-0.5 text-[10px] uppercase">{sz}</span>
+                    </span>
+                  ),
+                }))}
+              />
             </div>
           </div>
         </div>

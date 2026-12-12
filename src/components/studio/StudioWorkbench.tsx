@@ -33,6 +33,7 @@ import {
 import { FONT_OPTIONS, MOOD_PRESETS, getFontById } from "@/config/typography";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { IOSSegmentedControl } from "@/components/ui/IOSSegmentedControl";
 import { RichTextEditor } from "@/components/studio/RichTextEditor";
 import { VoiceNarrationRecorder } from "@/components/studio/VoiceNarrationRecorder";
 import { savePost } from "@/lib/data/store";
@@ -552,8 +553,8 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
         focusMode ? "bg-paper px-4 py-6 sm:px-8" : "mx-auto max-w-7xl px-4 py-6 sm:px-6"
       }`}
     >
-      {/* Top Studio Bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-warm pb-4">
+      {/* Top iOS Glass Studio Bar */}
+      <div className="ios-glass sticky top-3 z-30 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl px-4 py-2.5 sm:rounded-full sm:px-5">
         <div className="flex items-center gap-3">
           <Link
             href="/studio"
@@ -620,7 +621,7 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
             type="button"
             disabled={publishing}
             onClick={() => handleSaveOrPublish("published")}
-            className="akshar-btn-shine inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#B44C2E] to-[#D97706] px-5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:-translate-y-0.5 disabled:opacity-60"
+            className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#B83B24] px-5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-[#992E1A] disabled:opacity-60"
           >
             <Feather className="h-3.5 w-3.5" />
             <span>{publishing ? "Publishing…" : "Publish"}</span>
@@ -934,21 +935,20 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
                 Canvas Background
               </p>
 
-              <div className="mt-3 flex gap-1.5 rounded-xl bg-paper-muted p-1 text-xs">
-                {(["solid", "gradient", "texture", "image"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setBgTab(t)}
-                    className={`flex-1 rounded-lg py-1.5 capitalize transition ${
-                      bgTab === t
-                        ? "bg-paper-elevated font-medium text-ink shadow-xs"
-                        : "text-ink-muted"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
+              <div className="mt-3">
+                <IOSSegmentedControl
+                  ariaLabel="Canvas background style"
+                  size="sm"
+                  value={bgTab}
+                  onChange={setBgTab}
+                  className="w-full justify-between"
+                  options={[
+                    { value: "solid", label: "Solid" },
+                    { value: "gradient", label: "Gradient" },
+                    { value: "texture", label: "Texture" },
+                    { value: "image", label: "Image" },
+                  ]}
+                />
               </div>
 
               <div className="mt-3">

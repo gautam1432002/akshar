@@ -49,16 +49,16 @@ export function PostCard({
     ? "opacity-100 translate-y-0 scale-100"
     : "opacity-0 translate-y-5 scale-[0.98]";
 
-  // Archetype A: Cosmos / YourQuote-style Full-Bleed Art Print Card
+  // Archetype A: iOS Gallery Art Print Card
   if (isQuoteOrThought) {
     return (
       <article
         ref={ref}
         style={{ ...bg.style }}
-        className={`akshar-card-lift group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-black/10 p-6 transition-all duration-500 ease-out sm:p-7 ${
+        className={`akshar-card-lift group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-black/10 p-6 transition-all duration-500 ios-spring sm:p-7 ${
           layout === "grid" ? "min-h-[300px]" : "min-h-[240px]"
         } ${bg.className} ${
-          bg.isDark ? "text-[#FAF7F2]" : "text-[#141210]"
+          bg.isDark ? "text-[#FAF7F2]" : "text-[#111111]"
         } ${revealClass}`}
       >
         <CornerFlourish className="pointer-events-none absolute top-3 left-3 h-7 w-7 opacity-65 transition-transform duration-300 group-hover:scale-110" />
@@ -160,11 +160,11 @@ export function PostCard({
     );
   }
 
-  // Archetype B: Substack / Medium Magazine Editorial Card
+  // Archetype B: High-Contrast iOS + Editorial Magazine Card
   return (
     <article
       ref={ref}
-      className={`akshar-card-lift group flex flex-col justify-between overflow-hidden rounded-3xl border border-border-warm/90 bg-paper-elevated transition-all duration-500 ease-out ${revealClass}`}
+      className={`akshar-card-lift group flex flex-col justify-between overflow-hidden rounded-[24px] border border-black/[0.08] bg-white transition-all duration-500 ios-spring ${revealClass}`}
     >
       {/* Optional Cover Image Header or Editorial Accent Strip */}
       {post.coverImageUrl ? (
