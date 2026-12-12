@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*')
+        && request.resource.size < 8 * 1024 * 1024;
+    }
+
+    function isAudio() {
+      return request.resource.contentType.matches('audio/.*')
+        && request.resource.size < 25 * 1024 * 1024;
+    }
+
+    // Avatars
+    match /avatars/{uid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == uid && isImage();
+    }
+
+    // Post images, custom backgrounds, and covers
+    match /posts/{uid}/images/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == uid && isImage();
+    }
+
+    // Post audio narrations and background music
+    match /posts/{uid}/audio/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == uid && isAudio();
+    }
+  }
+}

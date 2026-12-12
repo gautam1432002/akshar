@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function getUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return userExists() && getUserDoc().data.role == 'admin';
+    }
+
+    function isWriterOrAdmin() {
+      return userExists() && (getUserDoc().data.role in ['writer', 'admin']);
+    }
+
+    function isNotSuspended() {
+      return !userExists() || getUserDoc().data.isSuspended != true;
+    }
+
+    // Rate-limit helper: uses a per-user cooldown document updated by clients/functions
+    // or enforces >= 2 seconds between write operations on rate-limited collections.
+    function withinWriteRateLimit() {
+      return !exists(/databases/$(database)/documents/rateLimits/$(request.auth.uid))
+        || request.time > get(/databases/$(database)/documents/rateLimits/$(request.auth.uid)).data.lastWriteAt + duration.value(2, 's');
+    }
+
+    // Public profiles
+    match /users/{uid} {
+      allow read: if true;
+
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.role in ['reader', 'writer']
+        && request.resource.data.isSuspended != true
+        && request.resource.data.isVerified != true
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 60;
+
+      allow update: if isAdmin()
+        || (isOwner(uid)
+          && isNotSuspended()
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.isVerified == resource.data.isVerified
+          && request.resource.data.isSuspended == resource.data.isSuspended
+          && request.resource.data.totalQualityReads == resource.data.totalQualityReads);
+
+      allow delete: if isAdmin();
+
+      // Saved Reading Collections
+      match /collections/{collectionId} {
+        allow read: if isOwner(uid) || resource.data.isPublic == true;
+        allow create, update, delete: if isOwner(uid) && isNotSuspended();
+      }
+    }
+
+    // Username uniqueness reservation
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Posts (Blogs, Quotes, Thoughts, Stories)
+    match /posts/{postId} {
+      allow read: if resource.data.status == 'published'
+        || isOwner(resource.data.authorId)
+        || isAdmin();
+
+      allow create: if isWriterOrAdmin()
+        && isNotSuspended()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.type in ['blog', 'quote', 'thought', 'story']
+        && request.resource.data.status in ['draft', 'scheduled', 'published']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.plagiarismFlag != true
+        && request.resource.data.featured != true
+        && withinWriteRateLimit();
+
+      allow update: if isAdmin()
+        || (isOwner(resource.data.authorId)
+          && isNotSuspended()
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.plagiarismFlag == resource.data.plagiarismFlag
+          && request.resource.data.featured == resource.data.featured
+          && request.resource.data.qualityReadCount == resource.data.qualityReadCount)
+        || (isSignedIn()
+          && isNotSuspended()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'commentCount', 'saveCount', 'shareCount', 'viewCount']));
+
+      allow delete: if isAdmin() || isOwner(resource.data.authorId);
+
+      // Post likes
+      match /likes/{userId} {
+        allow read: if true;
+        allow create, delete: if isOwner(userId) && isNotSuspended();
+      }
+
+      // Post comments
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && isNotSuspended()
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.body is string
+          && request.resource.data.body.size() >= 2
+          && request.resource.data.body.size() <= 1200
+          && withinWriteRateLimit();
+        allow delete: if isAdmin() || isOwner(resource.data.authorId);
+      }
+    }
+
+    // Follow relationships: {followerId}_{followingId}
+    match /follows/{followId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && isNotSuspended()
+        && request.resource.data.followerId == request.auth.uid
+        && followId == request.auth.uid + '_' + request.resource.data.followingId;
+      allow delete: if isSignedIn()
+        && resource.data.followerId == request.auth.uid;
+    }
+
+    // Quality Read Events (written by client on validated threshold or server/function)
+    match /readEvents/{eventId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
+      allow create: if request.resource.data.postId is string
+        && request.resource.data.authorId is string
+        && request.resource.data.timeOnPageSec is number
+        && request.resource.data.timeOnPageSec >= 10
+        && request.resource.data.timeOnPageSec <= 7200
+        && request.resource.data.maxScrollDepth is number
+        && request.resource.data.maxScrollDepth >= 0
+        && request.resource.data.maxScrollDepth <= 100;
+      allow update, delete: if isAdmin();
+    }
+
+    // Tips (created/verified via Next.js server / Cloud Function)
+    match /tips/{tipId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && (resource.data.authorId == request.auth.uid || resource.data.senderId == request.auth.uid));
+      allow create, update: if isAdmin();
+    }
+
+    // Writer Payouts
+    match /payouts/{payoutId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isNotSuspended()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Content & Safety Reports
+    match /reports/{reportId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.reportedBy == request.auth.uid);
+      allow create: if isSignedIn()
+        && isNotSuspended()
+        && request.resource.data.reportedBy == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.details is string
+        && request.resource.data.details.size() >= 5
+        && request.resource.data.details.size() <= 800
+        && withinWriteRateLimit();
+      allow update, delete: if isAdmin();
+    }
+
+    // Platform settings (Revenue share, feature flags)
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Rate limiting tracker
+    match /rateLimits/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+  }
+}
