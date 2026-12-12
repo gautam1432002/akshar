@@ -308,106 +308,108 @@ export function PostReaderView({ slug }: { slug: string }) {
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${THEME_CLASSES[theme]}`}>
-      {/* Sticky Reading Controls Bar + Live Reading Progress */}
-      <div
-        className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
-          theme === "dark"
-            ? "border-stone-800 bg-[#1C1917]/90"
-            : "border-border-warm bg-paper/90"
-        }`}
-      >
+      {/* Floating Liquid Glass Reading Controls Pill + Live Gradient Progress */}
+      <div className="sticky top-3 z-30 mx-auto max-w-3xl px-3 pt-3 sm:px-4">
         <div
-          aria-hidden="true"
-          className="h-[2px] bg-accent transition-[width] duration-150"
-          style={{ width: `${readProgress}%` }}
-        />
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2.5 text-xs opacity-85">
-            <Link href="/" className="shrink-0 hover:underline">
-              ← Feed
-            </Link>
-            <span>·</span>
-            {headerScrolledPast ? (
-              <span className="truncate font-serif font-medium">
-                {post.title}
-              </span>
-            ) : (
-              <>
-                <Link
-                  href={`/category/${post.category}`}
-                  className="capitalize hover:underline"
-                >
-                  {post.category}
-                </Link>
-                <span>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" />
-                  {post.readingTimeMinutes} min read
+          className={`relative overflow-hidden rounded-full border shadow-[0_10px_30px_-14px_rgba(20,18,16,0.22)] backdrop-blur-xl transition-colors ${
+            theme === "dark"
+              ? "border-white/15 bg-[#1C1917]/82 text-[#EDE7DF]"
+              : "border-white/75 bg-[#FFFDF9]/80 text-ink"
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="h-[3px] bg-gradient-to-r from-[#B44C2E] via-[#D97706] via-[#BE185D] to-[#2B4C7E] transition-[width] duration-150"
+            style={{ width: `${readProgress}%` }}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <div className="flex min-w-0 items-center gap-2 text-xs opacity-85">
+              <Link href="/" className="shrink-0 font-medium hover:underline">
+                ← Feed
+              </Link>
+              <span>·</span>
+              {headerScrolledPast ? (
+                <span className="truncate font-serif font-medium">
+                  {post.title}
                 </span>
-              </>
-            )}
-          </div>
-
-          {/* Theme & Font Size Controls */}
-          <div className="flex items-center gap-2">
-            <div
-              role="group"
-              aria-label="Reading theme"
-              className="flex items-center rounded-full border border-current/15 p-0.5 text-xs"
-            >
-              <button
-                type="button"
-                onClick={() => setTheme("light")}
-                className={`rounded-full px-2.5 py-1 transition ${
-                  theme === "light" ? "bg-accent text-white" : "opacity-70"
-                }`}
-                aria-label="Light reading theme"
-              >
-                <Sun className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme("sepia")}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                  theme === "sepia" ? "bg-accent text-white" : "opacity-70"
-                }`}
-                aria-label="Sepia reading theme"
-              >
-                Sepia
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme("dark")}
-                className={`rounded-full px-2.5 py-1 transition ${
-                  theme === "dark" ? "bg-accent text-white" : "opacity-70"
-                }`}
-                aria-label="Dark reading theme"
-              >
-                <Moon className="h-3.5 w-3.5" />
-              </button>
+              ) : (
+                <>
+                  <Link
+                    href={`/category/${post.category}`}
+                    className="capitalize hover:underline"
+                  >
+                    {post.category}
+                  </Link>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" />
+                    {post.readingTimeMinutes} min read
+                  </span>
+                </>
+              )}
             </div>
 
-            <div
-              role="group"
-              aria-label="Font size"
-              className="flex items-center rounded-full border border-current/15 p-0.5 text-xs"
-            >
-              {(["sm", "base", "lg", "xl"] as FontSizeKey[]).map((sz) => (
+            {/* Theme & Font Size Controls */}
+            <div className="flex items-center gap-2">
+              <div
+                role="group"
+                aria-label="Reading theme"
+                className="flex items-center rounded-full border border-current/15 p-0.5 text-xs"
+              >
                 <button
-                  key={sz}
                   type="button"
-                  onClick={() => setFontSize(sz)}
-                  className={`rounded-full px-2 py-0.5 uppercase transition ${
-                    fontSize === sz
-                      ? "bg-accent text-white"
-                      : "opacity-70 hover:opacity-100"
+                  onClick={() => setTheme("light")}
+                  className={`rounded-full px-2.5 py-1 transition ${
+                    theme === "light" ? "bg-accent text-white" : "opacity-70"
                   }`}
-                  aria-label={`Font size ${sz}`}
+                  aria-label="Light reading theme"
                 >
-                  <Type className="inline h-3 w-3" />
-                  <span className="ml-0.5 text-[10px]">{sz}</span>
+                  <Sun className="h-3.5 w-3.5" />
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setTheme("sepia")}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    theme === "sepia" ? "bg-accent text-white" : "opacity-70"
+                  }`}
+                  aria-label="Sepia reading theme"
+                >
+                  Sepia
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme("dark")}
+                  className={`rounded-full px-2.5 py-1 transition ${
+                    theme === "dark" ? "bg-accent text-white" : "opacity-70"
+                  }`}
+                  aria-label="Dark reading theme"
+                >
+                  <Moon className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Font size"
+                className="flex items-center rounded-full border border-current/15 p-0.5 text-xs"
+              >
+                {(["sm", "base", "lg", "xl"] as FontSizeKey[]).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setFontSize(sz)}
+                    className={`rounded-full px-2 py-0.5 uppercase transition ${
+                      fontSize === sz
+                        ? "bg-accent text-white"
+                        : "opacity-70 hover:opacity-100"
+                    }`}
+                    aria-label={`Font size ${sz}`}
+                  >
+                    <Type className="inline h-3 w-3" />
+                    <span className="ml-0.5 text-[10px]">{sz}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -673,8 +675,8 @@ export function PostReaderView({ slug }: { slug: string }) {
               title={profile ? "Appreciate this piece" : "Sign in to like"}
               className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition ${
                 liked
-                  ? "border-accent bg-accent text-white"
-                  : "border-current/20 hover:border-accent"
+                  ? "border-[#BE185D] bg-gradient-to-r from-[#BE185D] to-[#B44C2E] text-white shadow-xs"
+                  : "border-current/20 hover:border-[#BE185D] hover:text-[#BE185D]"
               }`}
             >
               <Heart className="h-3.5 w-3.5" />
@@ -684,7 +686,7 @@ export function PostReaderView({ slug }: { slug: string }) {
             <button
               type="button"
               onClick={() => setShowCollectionModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-current/20 px-4 py-2 text-xs font-medium hover:border-accent"
+              className="inline-flex items-center gap-1.5 rounded-full border border-current/20 px-4 py-2 text-xs font-medium transition hover:border-[#2B4C7E] hover:text-[#2B4C7E]"
             >
               <Bookmark className="h-3.5 w-3.5" />
               <span>Save</span>
@@ -696,7 +698,7 @@ export function PostReaderView({ slug }: { slug: string }) {
                 setSelectedLine("");
                 setShowShareModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-current/20 px-4 py-2 text-xs font-medium hover:border-accent"
+              className="inline-flex items-center gap-1.5 rounded-full border border-current/20 px-4 py-2 text-xs font-medium transition hover:border-[#0F766E] hover:text-[#0F766E]"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>Share Card</span>
@@ -706,7 +708,7 @@ export function PostReaderView({ slug }: { slug: string }) {
               <button
                 type="button"
                 onClick={() => setShowTipModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-4 py-2 text-xs font-medium text-accent hover:bg-accent hover:text-white"
+                className="akshar-btn-shine inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D97706] to-[#B44C2E] px-4 py-2 text-xs font-medium text-white shadow-xs transition hover:-translate-y-0.5"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Tip Writer</span>

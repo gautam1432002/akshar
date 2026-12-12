@@ -21,7 +21,7 @@ import {
   Upload,
   Volume2,
 } from "lucide-react";
-import { CATEGORIES } from "@/config/brand";
+import { CATEGORIES, POST_TYPE_THEMES } from "@/config/brand";
 import {
   ALL_PRESET_BACKGROUNDS,
   AMBIENT_TRACKS,
@@ -620,7 +620,7 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
             type="button"
             disabled={publishing}
             onClick={() => handleSaveOrPublish("published")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-1.5 text-xs font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+            className="akshar-btn-shine inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#B44C2E] to-[#D97706] px-5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:-translate-y-0.5 disabled:opacity-60"
           >
             <Feather className="h-3.5 w-3.5" />
             <span>{publishing ? "Publishing…" : "Publish"}</span>
@@ -643,21 +643,31 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
           {/* Post Type Switcher */}
           {!focusMode && (
             <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {POST_TYPES.map((pt) => (
-                <button
-                  key={pt.id}
-                  type="button"
-                  onClick={() => setType(pt.id)}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    type === pt.id
-                      ? "border-accent bg-paper-elevated shadow-xs"
-                      : "border-border-warm bg-paper/60 hover:border-ink-muted/40"
-                  }`}
-                >
-                  <p className="text-xs font-semibold text-ink">{pt.label}</p>
-                  <p className="mt-0.5 text-[11px] text-ink-muted">{pt.hint}</p>
-                </button>
-              ))}
+              {POST_TYPES.map((pt) => {
+                const theme = POST_TYPE_THEMES[pt.id];
+                const active = type === pt.id;
+                return (
+                  <button
+                    key={pt.id}
+                    type="button"
+                    onClick={() => setType(pt.id)}
+                    className={`relative overflow-hidden rounded-xl border p-3 text-left transition ${
+                      active
+                        ? `${theme.pillClass} shadow-xs`
+                        : "border-border-warm bg-paper/70 hover:border-ink-muted/40 hover:bg-paper-elevated"
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${theme.stripClass}`}
+                      />
+                    )}
+                    <p className="text-xs font-semibold text-ink">{pt.label}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">{pt.hint}</p>
+                  </button>
+                );
+              })}
             </div>
           )}
 

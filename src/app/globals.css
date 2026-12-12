@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #faf7f2;
+  --paper: #faf6ee;
   --paper-elevated: #fffdf9;
-  --paper-muted: #f3ede2;
+  --paper-muted: #f3ece0;
   --ink: #1c1917;
   --ink-muted: #57534e;
   --accent: #b44c2e;
   --accent-hover: #973c22;
-  --border-warm: #e6dfd3;
+  --saffron: #d97706;
+  --rose: #be185d;
+  --indigo: #2b4c7e;
+  --teal: #0f766e;
+  --plum: #6d28d9;
+  --border-warm: #e5dccd;
 }
 
 @theme inline {
@@ -30,6 +35,12 @@ html {
 
 body {
   background-color: var(--paper);
+  background-image:
+    radial-gradient(at 10% 8%, rgba(217, 119, 6, 0.065) 0px, transparent 42%),
+    radial-gradient(at 92% 14%, rgba(190, 24, 93, 0.05) 0px, transparent 38%),
+    radial-gradient(at 85% 82%, rgba(43, 76, 126, 0.055) 0px, transparent 44%),
+    radial-gradient(at 14% 85%, rgba(15, 118, 110, 0.045) 0px, transparent 40%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -179,22 +190,154 @@ body {
   outline: none;
 }
 
+/* Liquid Glass 2.0 & Editorial Bento Surfaces */
+.akshar-glass {
+  background: rgba(255, 253, 249, 0.74);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 36px -18px rgba(20, 18, 16, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.akshar-glass-dark {
+  background: rgba(22, 19, 18, 0.76);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.45);
+}
+
 /* Tactile literary card elevation & transitions */
 .akshar-card-lift {
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
 }
 
 .akshar-card-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -14px rgba(28, 25, 23, 0.14);
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px -20px rgba(20, 18, 16, 0.18),
+    0 10px 22px -14px rgba(180, 76, 46, 0.14);
+}
+
+/* Editorial title ink underline sweep */
+.akshar-editorial-underline {
+  background-image: linear-gradient(90deg, #b44c2e, #d97706, #be185d);
+  background-size: 0% 2px;
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  transition: background-size 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .akshar-editorial-underline {
+  background-size: 100% 2px;
+}
+
+/* Hide scrollbars cleanly for horizontal pill shelves */
+.akshar-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.akshar-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soundbar subtle bounce for audio preview bento */
+@keyframes aksharBarPulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.akshar-bar-pulse {
+  transform-origin: bottom;
+  animation: aksharBarPulse 1.3s ease-in-out infinite;
+}
+
+/* Vibrant literary gradient headline text */
+.akshar-gradient-text {
+  background: linear-gradient(110deg, #b44c2e 0%, #d97706 42%, #be185d 76%, #2b4c7e 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aksharGradientFlow 8s ease infinite;
+}
+
+@keyframes aksharGradientFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Button subtle light sweep */
+.akshar-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.akshar-btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.akshar-btn-shine:hover::after {
+  transform: translateX(120%) skewX(-20deg);
+}
+
+/* Gentle floating motion for badges / ornaments */
+@keyframes aksharFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.akshar-float {
+  animation: aksharFloat 4.5s ease-in-out infinite;
+}
+
+/* Animated SVG line drawing */
+@keyframes aksharStrokeDraw {
+  from {
+    stroke-dashoffset: 160;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.akshar-svg-draw path {
+  stroke-dasharray: 160;
+  animation: aksharStrokeDraw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .akshar-card-lift,
-  .akshar-card-lift:hover {
+  .akshar-card-lift:hover,
+  .akshar-gradient-text,
+  .akshar-float,
+  .akshar-svg-draw path {
     transform: none;
     transition: none;
+    animation: none;
+  }
+  .akshar-btn-shine::after {
+    display: none;
   }
 }
