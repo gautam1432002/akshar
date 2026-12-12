@@ -9,7 +9,7 @@ interface InkAtmosphereCanvasProps {
   intensity?: number;
 }
 
-const CAUSTIC_VERTEX_SHADER = /* glsl */ `
+const LIQUID_AURORA_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
@@ -18,51 +18,113 @@ const CAUSTIC_VERTEX_SHADER = /* glsl */ `
 `;
 
 /**
- * Architectural sunlight-through-window caustics on warm alabaster paper.
- * Smooth, high-contrast, non-distracting luxury backdrop behind typography.
+ * Curious, pearlescent ink-ripple & shifting iridescent aurora backdrop.
  */
-const CAUSTIC_FRAGMENT_SHADER = /* glsl */ `
+const LIQUID_AURORA_FRAGMENT = /* glsl */ `
   precision highp float;
 
   uniform float uTime;
   uniform vec2 uMouse;
+  uniform vec2 uVelocity;
   uniform vec2 uResolution;
   uniform float uIntensity;
   uniform vec3 uBase;
-  uniform vec3 uSun;
-  uniform vec3 uWarmShadow;
+  uniform vec3 uCrimson;
+  uniform vec3 uGold;
+  uniform vec3 uIndigo;
 
   varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
 
   void main() {
     vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
     vec2 p = vUv * aspect;
     vec2 m = uMouse * aspect;
 
-    float t = uTime * 0.22;
+    float t = uTime * 0.28;
 
-    // Diagonal sunlit window beams drifting gently
-    float diag = p.x * 0.65 + p.y * 0.85;
-    float beam1 = sin(diag * 3.8 - t) * 0.5 + 0.5;
-    float beam2 = sin(diag * 6.4 + t * 0.7 + cos(p.y * 2.2 - t * 0.4)) * 0.5 + 0.5;
-    float caustic = pow(beam1 * 0.6 + beam2 * 0.4, 2.2);
+    // Curious flowing wave interference
+    float w1 = sin(p.x * 2.4 + t + noise(p * 1.8 + t * 0.3) * 1.8);
+    float w2 = cos(p.y * 2.8 - t * 0.85 + noise(p * 2.1 - t * 0.25) * 1.6);
+    float waveField = (w1 + w2) * 0.25 + 0.5;
 
-    // Subtle soft shadow pocket at far edges for architectural depth
-    float edgeVignette = smoothstep(0.0, 0.7, length(vUv - vec2(0.5, 0.35)));
-
-    // Gentle cursor-warmed light halo
+    // Interactive concentric ripple around cursor
     float distM = length(p - m);
-    float cursorHalo = exp(-distM * distM * 3.5);
+    float speed = clamp(length(uVelocity) * 16.0, 0.25, 1.4);
+    float ripple = sin(distM * 18.0 - uTime * 3.8) * exp(-distM * 3.1) * 0.28 * speed;
+    float aura = exp(-distM * distM * 2.8);
 
-    vec3 col = mix(uBase, uSun, caustic * 0.55 * uIntensity);
-    col = mix(col, uWarmShadow, edgeVignette * 0.22);
-    col = mix(col, uSun, cursorHalo * 0.32 * uIntensity);
+    vec3 col = uBase;
+    col = mix(col, uGold, smoothstep(0.25, 0.85, waveField) * 0.34 * uIntensity);
+    col = mix(col, uCrimson, smoothstep(0.48, 0.92, waveField + ripple) * 0.24 * uIntensity);
+    col = mix(col, uIndigo, smoothstep(0.18, 0.72, 1.0 - waveField + ripple * 0.6) * 0.22 * uIntensity);
+
+    // Warm pearlescent cursor bloom
+    vec3 cursorTint = mix(uGold, uCrimson, 0.45 + 0.35 * sin(uTime));
+    col = mix(col, cursorTint, clamp(aura * 0.36 * uIntensity + abs(ripple) * 0.45, 0.0, 0.55));
 
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-const MOTES_VERTEX_SHADER = /* glsl */ `
+const SCULPTURE_VERTEX = /* glsl */ `
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+    // Gentle organic breathing along normal
+    pos += normal * (sin(uTime * 1.4 + position.x * 2.2 + position.y * 2.0) * 0.032);
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+/**
+ * Iridescent glass-ribbon Fresnel shader for the floating 3D TorusKnot sculpture.
+ */
+const SCULPTURE_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform float uTime;
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  uniform vec3 uColorC;
+
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec2 vUv;
+
+  void main() {
+    float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 2.1);
+    float shift = 0.5 + 0.5 * sin(vUv.x * 6.2831 + uTime * 0.7);
+    vec3 irid = mix(uColorA, uColorB, shift);
+    irid = mix(irid, uColorC, 0.35 + 0.35 * cos(vUv.y * 6.2831 - uTime * 0.5));
+    float alpha = clamp(0.08 + fresnel * 0.56, 0.08, 0.62);
+    gl_FragColor = vec4(irid, alpha);
+  }
+`;
+
+const SPARKS_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform vec2 uMouse;
   attribute float aScale;
@@ -75,19 +137,31 @@ const MOTES_VERTEX_SHADER = /* glsl */ `
   void main() {
     vColor = aColor;
     vec3 pos = position;
-    pos.y += sin(uTime * 0.32 + aPhase) * 0.14;
-    pos.x += cos(uTime * 0.24 + aPhase * 1.1) * 0.12;
-    pos.x += (uMouse.x - 0.5) * 0.18 * (aScale * 0.5);
-    pos.y += (uMouse.y - 0.5) * 0.12 * (aScale * 0.5);
+
+    // Swirl orbital motion
+    float angle = uTime * 0.18 + aPhase * 0.3;
+    float s = sin(angle * 0.25);
+    float c = cos(angle * 0.25);
+    pos.xy = mat2(c, -s, s, c) * pos.xy;
+
+    pos.y += sin(uTime * 0.7 + aPhase) * 0.16;
+    pos.x += cos(uTime * 0.55 + aPhase * 1.4) * 0.14;
+
+    // Curious magnetic attraction/swirl around cursor
+    vec2 mouseWorld = vec2((uMouse.x - 0.5) * 4.5, (uMouse.y - 0.5) * 2.6);
+    vec2 diff = mouseWorld - pos.xy;
+    float dist = length(diff);
+    float pull = exp(-dist * 1.2) * 0.35;
+    pos.xy += diff * pull;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aScale * (28.0 / max(-mvPos.z, 0.8));
-    vAlpha = 0.24 + 0.22 * sin(uTime * 0.75 + aPhase);
+    gl_PointSize = aScale * (34.0 / max(-mvPos.z, 0.7));
+    vAlpha = 0.32 + 0.38 * sin(uTime * 1.3 + aPhase);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
 
-const MOTES_FRAGMENT_SHADER = /* glsl */ `
+const SPARKS_FRAGMENT = /* glsl */ `
   precision highp float;
   varying float vAlpha;
   varying vec3 vColor;
@@ -95,13 +169,16 @@ const MOTES_FRAGMENT_SHADER = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
-    float soft = pow(1.0 - d * 2.0, 2.4);
-    gl_FragColor = vec4(vColor, soft * vAlpha);
+    float core = pow(1.0 - d * 2.0, 1.9);
+    gl_FragColor = vec4(vColor, core * clamp(vAlpha, 0.12, 0.78));
   }
 `;
 
 /**
- * Three.js + WebGL + GLSL sunlit paper caustics & floating brass-gold dust motes.
+ * Exciting 3-Layer Three.js + WebGL + GLSL Atmosphere:
+ * 1. Interactive pearlescent ink-ripple & wave aurora
+ * 2. Floating 3D Fresnel iridescent glass sculpture (TorusKnot) reacting to cursor
+ * 3. Magnetic swirling jewel-tone luminous sparks
  */
 export function InkAtmosphereCanvas({
   className = "",
@@ -145,69 +222,107 @@ export function InkAtmosphereCanvas({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 15);
-    camera.position.set(0, 0, 3.2);
+    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 20);
+    camera.position.set(0, 0, 3.8);
 
     const mouseTarget = new THREE.Vector2(0.5, 0.5);
     const mouseCurrent = new THREE.Vector2(0.5, 0.5);
+    const mousePrev = new THREE.Vector2(0.5, 0.5);
+    const velocity = new THREE.Vector2(0, 0);
 
     const isDusk = variant === "dusk";
 
-    const causticUniforms = {
+    // Layer 1: Pearlescent Liquid Ripple Backdrop
+    const auroraUniforms = {
       uTime: { value: 0 },
       uMouse: { value: mouseCurrent },
+      uVelocity: { value: velocity },
       uResolution: { value: new THREE.Vector2(width, height) },
       uIntensity: { value: intensity },
-      uBase: { value: new THREE.Color(isDusk ? "#151720" : "#F7F4EE") },
-      uSun: { value: new THREE.Color(isDusk ? "#2A2424" : "#FFFDF9") },
-      uWarmShadow: { value: new THREE.Color(isDusk ? "#0E1017" : "#EDE5D6") },
+      uBase: { value: new THREE.Color(isDusk ? "#14151B" : "#F7F4EE") },
+      uCrimson: { value: new THREE.Color(isDusk ? "#9F2B47" : "#E89B87") },
+      uGold: { value: new THREE.Color(isDusk ? "#9A6B2F" : "#F8DEB2") },
+      uIndigo: { value: new THREE.Color(isDusk ? "#253D6E" : "#C9D8F2") },
     };
 
-    const quadGeo = new THREE.PlaneGeometry(2, 2);
-    const quadMat = new THREE.ShaderMaterial({
-      vertexShader: CAUSTIC_VERTEX_SHADER,
-      fragmentShader: CAUSTIC_FRAGMENT_SHADER,
-      uniforms: causticUniforms,
+    const auroraGeo = new THREE.PlaneGeometry(2, 2);
+    const auroraMat = new THREE.ShaderMaterial({
+      vertexShader: LIQUID_AURORA_VERTEX,
+      fragmentShader: LIQUID_AURORA_FRAGMENT,
+      uniforms: auroraUniforms,
       depthWrite: false,
       depthTest: false,
     });
-    const quadMesh = new THREE.Mesh(quadGeo, quadMat);
-    quadMesh.renderOrder = -1;
-    scene.add(quadMesh);
+    const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+    auroraMesh.renderOrder = -2;
+    scene.add(auroraMesh);
 
-    // Subtle sunlit dust motes (brass gold & muted bookcloth crimson)
+    // Layer 2: Floating 3D Iridescent Fresnel Sculpture
+    const knotGeo = new THREE.TorusKnotGeometry(0.95, 0.24, 140, 28, 2, 3);
+    const knotMat = new THREE.ShaderMaterial({
+      vertexShader: SCULPTURE_VERTEX,
+      fragmentShader: SCULPTURE_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uColorA: { value: new THREE.Color("#B83B24") },
+        uColorB: { value: new THREE.Color("#D99B43") },
+        uColorC: { value: new THREE.Color("#2B4C7E") },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const sculpture = new THREE.Mesh(knotGeo, knotMat);
+    sculpture.position.set(1.15, 0.05, -0.4);
+    sculpture.scale.setScalar(0.95);
+    scene.add(sculpture);
+
+    // Secondary delicate wireframe ring orbiting gently
+    const haloGeo = new THREE.TorusGeometry(1.45, 0.012, 16, 100);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: isDusk ? "#E6BE8A" : "#9A6B2F",
+      transparent: true,
+      opacity: isDusk ? 0.24 : 0.22,
+    });
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.position.set(-1.1, 0.15, -0.6);
+    halo.rotation.set(0.6, 0.4, 0);
+    scene.add(halo);
+
+    // Layer 3: Curious Magnetic Swirling Sparks
     const palette = [
-      new THREE.Color("#9A6B2F"),
-      new THREE.Color("#C99E67"),
       new THREE.Color("#B83B24"),
+      new THREE.Color("#D98A36"),
+      new THREE.Color("#2B4C7E"),
+      new THREE.Color("#9F2B47"),
     ];
-    const moteCount = 32;
-    const positions = new Float32Array(moteCount * 3);
-    const scales = new Float32Array(moteCount);
-    const phases = new Float32Array(moteCount);
-    const colors = new Float32Array(moteCount * 3);
+    const sparkCount = 46;
+    const sPos = new Float32Array(sparkCount * 3);
+    const sScale = new Float32Array(sparkCount);
+    const sPhase = new Float32Array(sparkCount);
+    const sColor = new Float32Array(sparkCount * 3);
 
-    for (let i = 0; i < moteCount; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 4.6;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 2.4;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 1.1;
-      scales[i] = 1.0 + Math.random() * 1.8;
-      phases[i] = Math.random() * Math.PI * 2;
+    for (let i = 0; i < sparkCount; i++) {
+      sPos[i * 3] = (Math.random() - 0.5) * 5.2;
+      sPos[i * 3 + 1] = (Math.random() - 0.5) * 2.8;
+      sPos[i * 3 + 2] = (Math.random() - 0.5) * 1.4;
+      sScale[i] = 0.9 + Math.random() * 1.8;
+      sPhase[i] = Math.random() * Math.PI * 2;
       const c = palette[i % palette.length];
-      colors[i * 3] = c.r;
-      colors[i * 3 + 1] = c.g;
-      colors[i * 3 + 2] = c.b;
+      sColor[i * 3] = c.r;
+      sColor[i * 3 + 1] = c.g;
+      sColor[i * 3 + 2] = c.b;
     }
 
-    const motesGeo = new THREE.BufferGeometry();
-    motesGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    motesGeo.setAttribute("aScale", new THREE.BufferAttribute(scales, 1));
-    motesGeo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
-    motesGeo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+    const sparksGeo = new THREE.BufferGeometry();
+    sparksGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+    sparksGeo.setAttribute("aScale", new THREE.BufferAttribute(sScale, 1));
+    sparksGeo.setAttribute("aPhase", new THREE.BufferAttribute(sPhase, 1));
+    sparksGeo.setAttribute("aColor", new THREE.BufferAttribute(sColor, 3));
 
-    const motesMat = new THREE.ShaderMaterial({
-      vertexShader: MOTES_VERTEX_SHADER,
-      fragmentShader: MOTES_FRAGMENT_SHADER,
+    const sparksMat = new THREE.ShaderMaterial({
+      vertexShader: SPARKS_VERTEX,
+      fragmentShader: SPARKS_FRAGMENT,
       uniforms: {
         uTime: { value: 0 },
         uMouse: { value: mouseCurrent },
@@ -216,8 +331,8 @@ export function InkAtmosphereCanvas({
       depthWrite: false,
     });
 
-    const motes = new THREE.Points(motesGeo, motesMat);
-    scene.add(motes);
+    const sparks = new THREE.Points(sparksGeo, sparksMat);
+    scene.add(sparks);
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -239,7 +354,7 @@ export function InkAtmosphereCanvas({
         renderer?.setSize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        causticUniforms.uResolution.value.set(w, h);
+        auroraUniforms.uResolution.value.set(w, h);
       }
     });
     resizeObserver.observe(container);
@@ -248,9 +363,24 @@ export function InkAtmosphereCanvas({
 
     const renderLoop = () => {
       const elapsed = clock.getElapsedTime();
-      mouseCurrent.lerp(mouseTarget, 0.05);
-      causticUniforms.uTime.value = elapsed;
-      motesMat.uniforms.uTime.value = elapsed;
+      mousePrev.copy(mouseCurrent);
+      mouseCurrent.lerp(mouseTarget, 0.065);
+      velocity.subVectors(mouseCurrent, mousePrev);
+
+      auroraUniforms.uTime.value = elapsed;
+      knotMat.uniforms.uTime.value = elapsed;
+      sparksMat.uniforms.uTime.value = elapsed;
+
+      // Sculptural 3D rotation + cursor tilt
+      sculpture.rotation.x = elapsed * 0.14 + (mouseCurrent.y - 0.5) * 0.55;
+      sculpture.rotation.y = elapsed * 0.22 + (mouseCurrent.x - 0.5) * 0.65;
+      halo.rotation.z = elapsed * 0.1;
+      halo.rotation.x = 0.6 + (mouseCurrent.y - 0.5) * 0.4;
+
+      camera.position.x = (mouseCurrent.x - 0.5) * 0.28;
+      camera.position.y = (mouseCurrent.y - 0.5) * 0.18;
+      camera.lookAt(0, 0, 0);
+
       renderer?.render(scene, camera);
       if (!prefersReducedMotion) {
         rafId = window.requestAnimationFrame(renderLoop);
@@ -263,10 +393,14 @@ export function InkAtmosphereCanvas({
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onPointerMove);
       resizeObserver.disconnect();
-      quadGeo.dispose();
-      quadMat.dispose();
-      motesGeo.dispose();
-      motesMat.dispose();
+      auroraGeo.dispose();
+      auroraMat.dispose();
+      knotGeo.dispose();
+      knotMat.dispose();
+      haloGeo.dispose();
+      haloMat.dispose();
+      sparksGeo.dispose();
+      sparksMat.dispose();
       renderer?.dispose();
       if (renderer?.domElement && renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -280,8 +414,8 @@ export function InkAtmosphereCanvas({
         aria-hidden="true"
         className={`pointer-events-none ${
           variant === "dusk"
-            ? "bg-gradient-to-br from-[#151720] to-[#232024]"
-            : "bg-gradient-to-br from-[#FFFDF9] via-[#F7F4EE] to-[#EDE5D6]"
+            ? "bg-gradient-to-br from-[#14151B] via-[#261D29] to-[#1A253D]"
+            : "bg-gradient-to-br from-[#F7F4EE] via-[#F8DEB2] to-[#E89B87]"
         } ${className}`}
       />
     );

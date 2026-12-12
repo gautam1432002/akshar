@@ -10,6 +10,8 @@ import {
   LayoutGrid,
   Rows3,
   Sparkles,
+  UserCheck,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { BRAND, CATEGORIES, POST_TYPE_THEMES } from "@/config/brand";
@@ -30,6 +32,7 @@ import {
   getFollowingIds,
   getPlatformSettings,
   listPublishedPosts,
+  toggleFollow,
 } from "@/lib/data/store";
 import type { Post, PostLanguage, PostType } from "@/types/domain";
 
@@ -86,25 +89,29 @@ export function HomeFeed() {
     const ctx = gsap.context(() => {
       if (heroRef.current) {
         gsap.from(heroRef.current.querySelectorAll("[data-hero-stagger]"), {
-          y: 22,
+          y: 26,
+          scale: 0.97,
+          filter: "blur(6px)",
           opacity: 0,
-          duration: 0.78,
+          duration: 0.85,
           stagger: 0.08,
           ease: "power3.out",
-          clearProps: "transform,opacity",
+          clearProps: "transform,filter,opacity",
         });
       }
       if (writersStripRef.current) {
         gsap.from(writersStripRef.current.querySelectorAll("[data-writer-pill]"), {
-          y: 18,
+          y: 22,
+          scale: 0.95,
+          filter: "blur(6px)",
           opacity: 0,
-          duration: 0.6,
-          stagger: 0.08,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
+          duration: 0.68,
+          stagger: 0.1,
+          ease: "power3.out",
+          clearProps: "transform,filter,opacity",
           scrollTrigger: {
             trigger: writersStripRef.current,
-            start: "top 90%",
+            start: "top 88%",
             once: true,
           },
         });
@@ -135,6 +142,16 @@ export function HomeFeed() {
       .slice(0, 12)
       .map(([tag]) => tag);
   }, [posts]);
+
+  const handleToggleSuggestFollow = async (targetUid: string) => {
+    if (!profile) return;
+    const isNowFollowing = await toggleFollow(profile.uid, targetUid);
+    setFollowingIds((prev) =>
+      isNowFollowing
+        ? Array.from(new Set([...prev, targetUid]))
+        : prev.filter((id) => id !== targetUid)
+    );
+  };
 
   return (
     <div>
@@ -420,74 +437,166 @@ export function HomeFeed() {
 
         <LiteraryDivider className="my-12" />
 
-        {/* Stage 3: Voices of Akshar & Resonant Tags */}
+        {/* Stage 3: iOS Creator Spotlight Suggestions & Depth Tag Shelf */}
         <section ref={writersStripRef} className="space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B83B24]">
                 Voices of Akshar
               </p>
-              <h2 className="mt-1 font-serif text-2xl font-semibold text-[#111111]">
+              <h2 className="mt-1 font-serif text-2xl font-semibold text-[#111111] sm:text-3xl">
                 Authors shaping the reading room
               </h2>
             </div>
             <Link
               href="/explore"
-              className="text-xs font-medium text-[#B83B24] hover:underline"
+              className="ios-press rounded-full border border-black/10 bg-white px-4 py-1.5 text-xs font-medium text-[#111111] shadow-2xs hover:border-[#B83B24] hover:text-[#B83B24]"
             >
               Explore all shelves →
             </Link>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {DEMO_USERS.filter((u) => u.role === "writer").map((w) => (
-              <Link
-                key={w.uid}
-                data-writer-pill
-                href={`/u/${w.username}`}
-                className="akshar-card-lift ios-press group flex flex-col justify-between rounded-[22px] border border-black/[0.07] bg-white p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <UserAvatar
-                      name={w.displayName}
-                      photoURL={w.photoURL}
-                      size="md"
-                    />
-                    <div>
-                      <p className="font-medium text-[#111111] transition group-hover:text-[#B83B24]">
-                        {w.displayName}
-                      </p>
-                      <p className="text-xs text-[#5C5750]">@{w.username}</p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {DEMO_USERS.filter((u) => u.role === "writer").map((w, idx) => {
+              const auras = [
+                {
+                  banner: "from-[#FCF1EE] via-[#FAF4EA] to-[#F7EAE5]",
+                  glow: "group-hover:shadow-[0_26px_52px_-20px_rgba(184,59,36,0.28)]",
+                  badgeAccent: "text-[#B83B24]",
+                },
+                {
+                  banner: "from-[#EEF2F7] via-[#F4F2F9] to-[#E6ECF5]",
+                  glow: "group-hover:shadow-[0_26px_52px_-20px_rgba(30,58,95,0.28)]",
+                  badgeAccent: "text-[#1E3A5F]",
+                },
+                {
+                  banner: "from-[#EFF6F3] via-[#FAF4EA] to-[#E6F1ED]",
+                  glow: "group-hover:shadow-[0_26px_52px_-20px_rgba(47,93,80,0.28)]",
+                  badgeAccent: "text-[#2F5D50]",
+                },
+              ];
+              const cardTheme = auras[idx % auras.length];
+              const isFollowingAuthor = followingIds.includes(w.uid);
+
+              return (
+                <div
+                  key={w.uid}
+                  data-writer-pill
+                  className={`akshar-card-lift ios-spring group relative flex flex-col justify-between overflow-hidden rounded-[26px] border border-black/[0.08] bg-white shadow-[0_8px_26px_-14px_rgba(17,17,17,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] ${cardTheme.glow}`}
+                >
+                  {/* Top Ambient Color Header Banner */}
+                  <div
+                    className={`relative h-20 bg-gradient-to-br ${cardTheme.banner} px-5 pt-4 transition-all duration-500`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <ProfessionBadge profession={w.profession} />
+                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#5C5750] backdrop-blur-md">
+                        {w.postCount} works
+                      </span>
                     </div>
                   </div>
-                  <ProfessionBadge profession={w.profession} />
+
+                  <div className="relative px-5 pb-5">
+                    {/* Floating 3D Depth Avatar */}
+                    <div className="-mt-8 mb-3 flex items-end justify-between gap-2">
+                      <Link
+                        href={`/u/${w.username}`}
+                        className="rounded-full bg-white p-1 shadow-[0_12px_24px_-8px_rgba(17,17,17,0.28)] transition-transform duration-300 group-hover:scale-105"
+                      >
+                        <UserAvatar
+                          name={w.displayName}
+                          photoURL={w.photoURL}
+                          size="lg"
+                        />
+                      </Link>
+
+                      {profile && profile.uid !== w.uid ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSuggestFollow(w.uid)}
+                          className={`ios-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                            isFollowingAuthor
+                              ? "border border-black/15 bg-[#F7F4EE] text-[#111111]"
+                              : "bg-[#111111] text-white shadow-sm hover:bg-[#B83B24]"
+                          }`}
+                        >
+                          {isFollowingAuthor ? (
+                            <>
+                              <UserCheck className="h-3.5 w-3.5 text-[#2F5D50]" />
+                              <span>Following</span>
+                            </>
+                          ) : (
+                            <>
+                              <UserPlus className="h-3.5 w-3.5" />
+                              <span>Follow</span>
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <Link
+                          href={`/u/${w.username}`}
+                          className="ios-press rounded-full border border-black/10 bg-[#F7F4EE] px-3.5 py-1.5 text-xs font-medium text-[#111111] hover:border-[#B83B24] hover:text-[#B83B24]"
+                        >
+                          Profile →
+                        </Link>
+                      )}
+                    </div>
+
+                    <Link href={`/u/${w.username}`} className="block">
+                      <p className="font-serif text-lg font-semibold text-[#111111] transition group-hover:text-[#B83B24]">
+                        {w.displayName}
+                      </p>
+                      <p className={`text-xs font-medium ${cardTheme.badgeAccent}`}>
+                        @{w.username}
+                      </p>
+                    </Link>
+
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#5C5750]">
+                      {w.bio}
+                    </p>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-[11px] font-medium text-[#5C5750]">
+                      <span>{w.followerCount.toLocaleString()} followers</span>
+                      <span>
+                        {w.totalQualityReads.toLocaleString()} quality reads
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#5C5750]">
-                  {w.bio}
-                </p>
-                <p className="mt-4 text-[11px] font-medium text-[#5C5750]">
-                  {w.followerCount} followers · {w.postCount} works
-                </p>
-              </Link>
-            ))}
+              );
+            })}
           </div>
 
           {popularTags.length > 0 && (
-            <div className="rounded-[22px] border border-black/[0.07] bg-white p-6 shadow-2xs">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B83B24]">
-                Resonant Tags
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {popularTags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={`/tag/${encodeURIComponent(tag)}`}
-                    className="ios-press rounded-full border border-black/10 bg-[#F7F4EE] px-3.5 py-1.5 text-xs font-medium text-[#5C5750] transition hover:border-[#B83B24] hover:bg-[#FCF1EE] hover:text-[#B83B24]"
-                  >
-                    #{tag}
-                  </Link>
-                ))}
+            <div className="ios-glass rounded-[26px] p-6 shadow-[0_14px_34px_-18px_rgba(17,17,17,0.12)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B83B24]">
+                  Resonant Tags
+                </p>
+                <span className="text-[11px] text-[#5C5750]">
+                  Tap any motif to explore
+                </span>
+              </div>
+              <div className="mt-3.5 flex flex-wrap gap-2.5">
+                {popularTags.map((tag, idx) => {
+                  const tagHover = [
+                    "hover:border-[#B83B24]/40 hover:bg-[#FCF1EE] hover:text-[#B83B24]",
+                    "hover:border-[#1E3A5F]/40 hover:bg-[#EEF2F7] hover:text-[#1E3A5F]",
+                    "hover:border-[#9F2B47]/40 hover:bg-[#FBF0F3] hover:text-[#9F2B47]",
+                    "hover:border-[#2F5D50]/40 hover:bg-[#EFF6F3] hover:text-[#2F5D50]",
+                  ];
+                  return (
+                    <Link
+                      key={tag}
+                      href={`/tag/${encodeURIComponent(tag)}`}
+                      className={`ios-press rounded-full border border-black/10 bg-white/90 px-4 py-1.5 text-xs font-medium text-[#111111] shadow-[0_2px_8px_-4px_rgba(17,17,17,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
+                        tagHover[idx % tagHover.length]
+                      }`}
+                    >
+                      #{tag}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           )}
