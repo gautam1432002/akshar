@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import { Check, Copy, Download, Share2, X } from "lucide-react";
+import { Check, Copy, Download, Share2, Sparkles, X } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { getBackgroundStyle } from "@/config/backgrounds";
 import { getFontById } from "@/config/typography";
 import { incrementShareCount } from "@/lib/data/store";
+import { CornerFlourish } from "@/components/visuals/LiteraryOrnaments";
 import type { BackgroundConfig, Post } from "@/types/domain";
 
 export type CardAspect = "square" | "story" | "wide";
@@ -56,9 +57,11 @@ export function ShareCardModal({
   onClose,
 }: ShareCardModalProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const sealCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [aspect, setAspect] = useState<CardAspect>("square");
   const [fontId, setFontId] = useState(post.fontId);
   const [background] = useState<BackgroundConfig>(post.background);
+  const [showInkSeal, setShowInkSeal] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -66,6 +69,41 @@ export function ShareCardModal({
   const font = getFontById(fontId);
   const bg = getBackgroundStyle(background);
   const cfg = ASPECT_CONFIG[aspect];
+
+  // HTML5 Canvas API: draw crisp terracotta/gold literary ink seal on card corner
+  useEffect(() => {
+    const canvas = sealCanvasRef.current;
+    if (!canvas || !showInkSeal) return;
+    if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)) {
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    ctx.clearRect(0, 0, size, size);
+
+    const ringColor = bg.isDark ? "rgba(228, 168, 115, 0.72)" : "rgba(180, 76, 46, 0.65)";
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cx - 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.setLineDash([2, 2.5]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, cx - 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = ringColor;
+    ctx.font = "600 13px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("अ", cx, cy + 0.5);
+  }, [showInkSeal, bg.isDark, aspect]);
 
   const cardText =
     highlightedText?.trim() || post.quoteText?.trim() || post.excerpt;
@@ -164,20 +202,34 @@ export function ShareCardModal({
             ))}
           </div>
 
-          <select
-            aria-label="Card font"
-            value={fontId}
-            onChange={(e) => setFontId(e.target.value)}
-            className="rounded-xl border border-border-warm bg-paper px-3 py-2 text-xs text-ink"
-          >
-            <option value={post.fontId}>Post font ({getFontById(post.fontId).name})</option>
-            <option value="newsreader">Newsreader (EN)</option>
-            <option value="lora">Lora (EN)</option>
-            <option value="cormorant">Cormorant Garamond (EN)</option>
-            <option value="noto-serif-devanagari">Noto Serif Devanagari (HI)</option>
-            <option value="tiro-devanagari">Tiro Devanagari Hindi (HI)</option>
-            <option value="kalam">Kalam Handwritten (HI/EN)</option>
-          </select>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowInkSeal((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs transition ${
+                showInkSeal
+                  ? "border-accent bg-accent/10 font-medium text-accent"
+                  : "border-border-warm bg-paper text-ink-muted"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Ink Seal</span>
+            </button>
+            <select
+              aria-label="Card font"
+              value={fontId}
+              onChange={(e) => setFontId(e.target.value)}
+              className="rounded-xl border border-border-warm bg-paper px-3 py-2 text-xs text-ink"
+            >
+              <option value={post.fontId}>Post font ({getFontById(post.fontId).name})</option>
+              <option value="newsreader">Newsreader (EN)</option>
+              <option value="lora">Lora (EN)</option>
+              <option value="cormorant">Cormorant Garamond (EN)</option>
+              <option value="noto-serif-devanagari">Noto Serif Devanagari (HI)</option>
+              <option value="tiro-devanagari">Tiro Devanagari Hindi (HI)</option>
+              <option value="kalam">Kalam Handwritten (HI/EN)</option>
+            </select>
+          </div>
         </div>
 
         {error && (
@@ -199,6 +251,13 @@ export function ShareCardModal({
               <span>{BRAND.name}</span>
               <span>{BRAND.hindiName}</span>
             </div>
+
+            {showInkSeal && (
+              <>
+                <CornerFlourish className="pointer-events-none absolute top-3 left-3 h-6 w-6 opacity-60" />
+                <CornerFlourish className="pointer-events-none absolute right-3 bottom-3 h-6 w-6 rotate-180 opacity-60" />
+              </>
+            )}
 
             <div className="my-auto py-4">
               <p
@@ -223,9 +282,20 @@ export function ShareCardModal({
                   @{post.authorUsername} · {post.authorProfession}
                 </p>
               </div>
-              <span className="text-[10px] tracking-wider opacity-60">
-                {BRAND.domain}
-              </span>
+              <div className="flex items-center gap-2">
+                {showInkSeal && (
+                  <canvas
+                    ref={sealCanvasRef}
+                    width={32}
+                    height={32}
+                    className="h-7 w-7"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="text-[10px] tracking-wider opacity-60">
+                  {BRAND.domain}
+                </span>
+              </div>
             </div>
           </div>
         </div>

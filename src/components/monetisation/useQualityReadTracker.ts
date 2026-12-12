@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useEffect, useRef } from "react";
 import { recordQualityRead } from "@/lib/data/store";
 
@@ -9,12 +10,13 @@ interface TrackerOptions {
   userId?: string | null;
   readingTimeMinutes: number;
   enabled?: boolean;
+  targetRef?: React.RefObject<HTMLElement | null>;
 }
 
 /**
- * Tracks active visible time on page and max scroll depth.
- * Records a quality read once the reader spends sufficient engaged time
- * (>= 20s or 30% of estimated read time, capped at 45s) and reaches >= 45% scroll depth.
+ * Tracks active visible time on page (verified with IntersectionObserver when targetRef is supplied)
+ * and max scroll depth. Records a quality read once the reader spends sufficient engaged time
+ * (>= 15s-45s) and reaches >= 45% scroll depth.
  */
 export function useQualityReadTracker({
   postId,
@@ -22,13 +24,26 @@ export function useQualityReadTracker({
   userId,
   readingTimeMinutes,
   enabled = true,
+  targetRef,
 }: TrackerOptions) {
   const sentRef = useRef(false);
   const activeSecondsRef = useRef(0);
   const maxScrollRef = useRef(0);
+  const articleVisibleRef = useRef(true);
 
   useEffect(() => {
     if (!enabled || !postId || !authorId) return;
+
+    let observer: IntersectionObserver | null = null;
+    if (targetRef?.current && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          articleVisibleRef.current = entries.some((entry) => entry.isIntersecting);
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(targetRef.current);
+    }
 
     const sessionId =
       typeof window !== "undefined"
@@ -63,7 +78,7 @@ export function useQualityReadTracker({
     window.addEventListener("scroll", updateScroll, { passive: true });
 
     const interval = setInterval(() => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "visible" && articleVisibleRef.current) {
         activeSecondsRef.current += 1;
       }
       updateScroll();
@@ -89,6 +104,7 @@ export function useQualityReadTracker({
     return () => {
       clearInterval(interval);
       window.removeEventListener("scroll", updateScroll);
+      observer?.disconnect();
     };
-  }, [postId, authorId, userId, readingTimeMinutes, enabled]);
+  }, [postId, authorId, userId, readingTimeMinutes, enabled, targetRef]);
 }

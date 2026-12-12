@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Flame, Sparkles, Users } from "lucide-react";
 import { BRAND, CATEGORIES } from "@/config/brand";
@@ -12,6 +12,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FeedSkeleton } from "@/components/ui/Skeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ProfessionBadge } from "@/components/ui/ProfessionBadge";
+import { InkAtmosphereCanvas } from "@/components/visuals/InkAtmosphereCanvas";
+import { AksharNibEmblem } from "@/components/visuals/LiteraryOrnaments";
+import { getGsap, prefersReducedMotion } from "@/lib/motion/gsap";
 import {
   getFollowingIds,
   getPlatformSettings,
@@ -30,6 +33,41 @@ export function HomeFeed() {
   const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [adsEnabled, setAdsEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const { gsap } = getGsap();
+    const ctx = gsap.context(() => {
+      if (heroRef.current) {
+        gsap.from(heroRef.current.querySelectorAll("[data-hero-stagger]"), {
+          y: 18,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+      }
+      if (sidebarRef.current) {
+        gsap.from(sidebarRef.current.querySelectorAll("[data-sidebar-card]"), {
+          y: 16,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.1,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: sidebarRef.current,
+            start: "top 88%",
+            once: true,
+          },
+        });
+      }
+    });
+    return () => ctx.revert();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -79,35 +117,55 @@ export function HomeFeed() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      {/* Calm Literary Intro */}
-      <section className="mb-10 rounded-3xl border border-border-warm bg-paper-elevated px-6 py-8 sm:px-10 sm:py-10">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      {/* Calm Literary Intro with WebGL GLSL Shader Atmosphere */}
+      <section
+        ref={heroRef}
+        className="relative mb-10 overflow-hidden rounded-3xl border border-border-warm bg-paper-elevated px-6 py-8 shadow-xs sm:px-10 sm:py-11"
+      >
+        <InkAtmosphereCanvas
+          className="absolute inset-0 h-full w-full opacity-90"
+          variant="warm"
+          intensity={1}
+        />
+        <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-              {BRAND.name} · {BRAND.hindiName}
-            </p>
-            <h1 className="mt-2 font-serif text-3xl font-medium leading-tight text-ink sm:text-4xl">
+            <div
+              data-hero-stagger
+              className="inline-flex items-center gap-2 rounded-full border border-border-warm/80 bg-paper-elevated/80 px-3 py-1 backdrop-blur-xs"
+            >
+              <AksharNibEmblem className="h-4 w-4 text-ink" />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+                {BRAND.name} · {BRAND.hindiName}
+              </p>
+            </div>
+            <h1
+              data-hero-stagger
+              className="mt-3 font-serif text-3xl font-medium leading-tight text-ink sm:text-4xl"
+            >
               Blogs, Shayari, Thoughts &amp; Sahitya stories—written for human
               attention.
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+            <p
+              data-hero-stagger
+              className="mt-3 text-sm leading-relaxed text-ink-muted"
+            >
               Read in English or हिन्दी, export quote cards in one tap, and
               support writers directly through tips and quality-read revenue
               sharing.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div data-hero-stagger className="flex flex-wrap gap-3">
             <Link
               href="/studio/new"
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition hover:bg-accent-hover"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-accent-hover"
             >
               <span>Start writing</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/explore"
-              className="inline-flex items-center gap-2 rounded-full border border-border-warm bg-paper px-5 py-2.5 text-sm font-medium text-ink transition hover:border-ink"
+              className="inline-flex items-center gap-2 rounded-full border border-border-warm bg-paper/90 px-5 py-2.5 text-sm font-medium text-ink backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-ink"
             >
               <BookOpen className="h-4 w-4 text-accent" />
               <span>Browse library</span>
@@ -243,8 +301,11 @@ export function HomeFeed() {
         </div>
 
         {/* Right Literary Sidebar */}
-        <aside className="space-y-6 lg:col-span-4">
-          <section className="rounded-2xl border border-border-warm bg-paper-elevated p-5">
+        <aside ref={sidebarRef} className="space-y-6 lg:col-span-4">
+          <section
+            data-sidebar-card
+            className="rounded-2xl border border-border-warm bg-paper-elevated p-5"
+          >
             <h2 className="text-xs font-semibold uppercase tracking-widest text-accent">
               Shelves &amp; Categories
             </h2>
@@ -264,7 +325,10 @@ export function HomeFeed() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-border-warm bg-paper-elevated p-5">
+          <section
+            data-sidebar-card
+            className="rounded-2xl border border-border-warm bg-paper-elevated p-5"
+          >
             <h2 className="text-xs font-semibold uppercase tracking-widest text-accent">
               Writers to Follow
             </h2>
@@ -293,7 +357,10 @@ export function HomeFeed() {
           </section>
 
           {popularTags.length > 0 && (
-            <section className="rounded-2xl border border-border-warm bg-paper-elevated p-5">
+            <section
+              data-sidebar-card
+              className="rounded-2xl border border-border-warm bg-paper-elevated p-5"
+            >
               <h2 className="text-xs font-semibold uppercase tracking-widest text-accent">
                 Resonant Tags
               </h2>

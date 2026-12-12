@@ -15,6 +15,8 @@ import { getFontById } from "@/config/typography";
 import { formatRelativeDate } from "@/lib/utils/text";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ProfessionBadge } from "@/components/ui/ProfessionBadge";
+import { CornerFlourish } from "@/components/visuals/LiteraryOrnaments";
+import { useInView } from "@/lib/hooks/useIntersectionObserver";
 import type { Post } from "@/types/domain";
 
 interface PostCardProps {
@@ -33,9 +35,15 @@ export function PostCard({ post, showStatusBadge = false }: PostCardProps) {
   const font = getFontById(post.fontId);
   const bg = getBackgroundStyle(post.background);
   const isQuoteOrThought = post.type === "quote" || post.type === "thought";
+  const { ref, inView } = useInView<HTMLElement>({ threshold: 0.08, once: true });
 
   return (
-    <article className="group overflow-hidden rounded-2xl border border-border-warm bg-paper-elevated transition hover:border-ink-muted/35 hover:shadow-xs">
+    <article
+      ref={ref}
+      className={`akshar-card-lift group overflow-hidden rounded-2xl border border-border-warm bg-paper-elevated hover:border-ink-muted/35 ${
+        inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+      } transition-all duration-500`}
+    >
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
@@ -77,10 +85,12 @@ export function PostCard({ post, showStatusBadge = false }: PostCardProps) {
           {isQuoteOrThought ? (
             <div
               style={{ ...bg.style, fontFamily: font.cssFamily }}
-              className={`rounded-xl border border-border-warm/60 px-6 py-7 ${bg.className} ${
+              className={`relative rounded-xl border border-border-warm/60 px-6 py-7 ${bg.className} ${
                 bg.isDark ? "text-[#FAF7F2]" : "text-ink"
               }`}
             >
+              <CornerFlourish className="pointer-events-none absolute top-2.5 left-2.5 h-6 w-6 opacity-70" />
+              <CornerFlourish className="pointer-events-none absolute right-2.5 bottom-2.5 h-6 w-6 rotate-180 opacity-70" />
               <p className="whitespace-pre-line text-lg leading-relaxed sm:text-xl">
                 {post.quoteText || post.excerpt}
               </p>

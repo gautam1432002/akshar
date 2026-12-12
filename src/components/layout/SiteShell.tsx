@@ -19,6 +19,7 @@ import {
 import { BRAND } from "@/config/brand";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { AksharNibEmblem } from "@/components/visuals/LiteraryOrnaments";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -26,6 +27,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isStudioFocus = pathname?.startsWith("/studio/new") || pathname?.startsWith("/studio/edit");
+  const isReaderPage = pathname?.startsWith("/p/");
 
   const navLinks = [
     { href: "/", label: "Feed" },
@@ -43,7 +45,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       {!isStudioFocus && (
-        <header className="sticky top-0 z-40 border-b border-border-warm/80 bg-paper/90 backdrop-blur-md">
+        <header
+          className={`${
+            isReaderPage ? "relative" : "sticky top-0"
+          } z-40 border-b border-border-warm/80 bg-paper/90 backdrop-blur-md`}
+        >
           {isDemoMode && (
             <div className="border-b border-border-warm bg-paper-muted/90 px-4 py-1.5 text-center text-xs text-ink-muted">
               <span>
@@ -60,14 +66,17 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-8">
               <Link
                 href="/"
-                className="group flex items-baseline gap-2 text-ink transition hover:opacity-85"
+                className="group flex items-center gap-2.5 text-ink transition hover:opacity-90"
               >
-                <span className="font-serif text-2xl font-semibold tracking-tight">
-                  {BRAND.name}
-                </span>
-                <span className="font-serif text-base text-accent">
-                  {BRAND.hindiName}
-                </span>
+                <AksharNibEmblem className="h-7 w-7 text-ink transition-transform duration-300 group-hover:scale-105" />
+                <div className="flex items-baseline gap-2">
+                  <span className="font-serif text-2xl font-semibold tracking-tight">
+                    {BRAND.name}
+                  </span>
+                  <span className="font-serif text-base text-accent">
+                    {BRAND.hindiName}
+                  </span>
+                </div>
               </Link>
 
               <nav

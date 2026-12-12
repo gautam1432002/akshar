@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { isUsernameAvailable, upsertUserProfile } from "@/lib/data/store";
 import { uploadMediaFile } from "@/lib/firebase/storage";
+import { inspectImageFile } from "@/lib/utils/fileReader";
 import { profileUpdateSchema } from "@/lib/validation/schemas";
 import type { ProfessionBadge } from "@/types/domain";
 
@@ -26,6 +27,7 @@ export default function ProfileSettingsPage() {
   const [photoURL, setPhotoURL] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoMeta, setPhotoMeta] = useState("");
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -68,6 +70,14 @@ export default function ProfileSettingsPage() {
     setUploadingPhoto(true);
     setError("");
     try {
+      const preview = await inspectImageFile(file);
+      setPhotoURL(preview.dataUrl);
+      setPhotoMeta(
+        preview.width > 0
+          ? `${preview.width}×${preview.height} · ${preview.sizeLabel}`
+          : preview.sizeLabel
+      );
+
       const url = await uploadMediaFile({
         file,
         folder: `avatars/${profile.uid}`,
@@ -179,6 +189,7 @@ export default function ProfileSettingsPage() {
             </label>
             <p className="mt-1.5 text-[11px] text-ink-muted">
               Square JPG or PNG up to 8 MB.
+              {photoMeta && <span className="ml-1 text-accent">({photoMeta})</span>}
             </p>
           </div>
         </div>

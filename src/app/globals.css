@@ -178,3 +178,23 @@ body {
 .ProseMirror:focus {
   outline: none;
 }
+
+/* Tactile literary card elevation & transitions */
+.akshar-card-lift {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.akshar-card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -14px rgba(28, 25, 23, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akshar-card-lift,
+  .akshar-card-lift:hover {
+    transform: none;
+    transition: none;
+  }
+}

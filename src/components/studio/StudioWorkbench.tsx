@@ -34,8 +34,10 @@ import { FONT_OPTIONS, MOOD_PRESETS, getFontById } from "@/config/typography";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RichTextEditor } from "@/components/studio/RichTextEditor";
+import { VoiceNarrationRecorder } from "@/components/studio/VoiceNarrationRecorder";
 import { savePost } from "@/lib/data/store";
 import { uploadMediaFile } from "@/lib/firebase/storage";
+import { inspectImageFile } from "@/lib/utils/fileReader";
 import {
   countWords,
   createExcerpt,
@@ -150,6 +152,7 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
   >("idle");
   const [publishing, setPublishing] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [coverMeta, setCoverMeta] = useState<string>("");
   const [error, setError] = useState("");
   const firstMountRef = useRef(true);
 
@@ -382,6 +385,28 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
     setUploadingMedia(true);
     setError("");
     try {
+      // Instant local preview via FileReader API for image files
+      if (kind === "cover" || kind === "bgImage") {
+        const preview = await inspectImageFile(file);
+        if (kind === "cover") {
+          setCoverImageUrl(preview.dataUrl);
+          if (preview.width > 0) {
+            setCoverMeta(`${preview.width}×${preview.height} · ${preview.sizeLabel}`);
+          } else {
+            setCoverMeta(preview.sizeLabel);
+          }
+        } else {
+          setBackground({
+            kind: "image",
+            id: "custom-image",
+            label: "Custom Image",
+            value: preview.dataUrl,
+            textColor: "light",
+            overlayOpacity: 0.45,
+          });
+        }
+      }
+
       const folder =
         kind === "audioNarration" || kind === "bgMusic"
           ? `posts/${profile.uid}/audio`
@@ -1038,29 +1063,43 @@ export function StudioWorkbench({ initialPost }: StudioWorkbenchProps) {
                 Media &amp; Soundscape
               </p>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border-warm bg-paper px-3.5 py-2.5 text-xs hover:border-ink">
-                <span className="inline-flex items-center gap-2 font-medium text-ink">
-                  <ImagePlus className="h-4 w-4 text-accent" />
-                  {coverImageUrl ? "Change cover image" : "Add cover image"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleFileUpload(f, "cover");
-                  }}
-                  className="sr-only"
-                />
-              </label>
+              <div>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border-warm bg-paper px-3.5 py-2.5 text-xs hover:border-ink">
+                  <span className="inline-flex items-center gap-2 font-medium text-ink">
+                    <ImagePlus className="h-4 w-4 text-accent" />
+                    {coverImageUrl ? "Change cover image" : "Add cover image"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleFileUpload(f, "cover");
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                {coverMeta && coverImageUrl && (
+                  <p className="mt-1 text-[10px] text-ink-muted">
+                    Preview ready ({coverMeta})
+                  </p>
+                )}
+              </div>
+
+              <VoiceNarrationRecorder
+                disabled={uploadingMedia}
+                onAttachAudio={async (file) => {
+                  await handleFileUpload(file, "audioNarration");
+                }}
+              />
 
               <div>
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border-warm bg-paper px-3.5 py-2.5 text-xs hover:border-ink">
                   <span className="inline-flex items-center gap-2 font-medium text-ink">
                     <Volume2 className="h-4 w-4 text-accent" />
                     {audioNarrationUrl
-                      ? "Replace audio narration"
-                      : "Upload audio narration"}
+                      ? "Replace audio narration file"
+                      : "Or upload audio file"}
                   </span>
                   <input
                     type="file"

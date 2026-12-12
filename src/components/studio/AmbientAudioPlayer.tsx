@@ -20,11 +20,56 @@ export function AmbientAudioPlayer({
   const ctxRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const customAudioRef = useRef<HTMLAudioElement | null>(null);
+  const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const track = AMBIENT_TRACKS.find((t) => t.id === backgroundMusicId);
   const hasAmbient = Boolean(
     (backgroundMusicId && backgroundMusicId !== "none") || backgroundMusicUrl
   );
+
+  // HTML5 Canvas ambient soundscape ribbon visualizer
+  useEffect(() => {
+    const canvas = waveCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let rafId = 0;
+    let phase = 0;
+
+    const renderWave = () => {
+      const { width, height } = canvas;
+      ctx.clearRect(0, 0, width, height);
+
+      const bars = 16;
+      const gap = width / bars;
+      for (let i = 0; i < bars; i++) {
+        const amp = ambientPlaying
+          ? (0.28 + 0.65 * Math.abs(Math.sin(phase + i * 0.55))) * Math.max(0.25, volume)
+          : 0.14;
+        const barH = Math.max(3, amp * (height - 4));
+        const x = i * gap + gap * 0.25;
+        const y = (height - barH) / 2;
+
+        ctx.fillStyle = ambientPlaying
+          ? "rgba(180, 76, 46, 0.82)"
+          : "rgba(120, 113, 108, 0.35)";
+        ctx.beginPath();
+        ctx.roundRect(x, y, Math.max(2, gap * 0.45), barH, 2);
+        ctx.fill();
+      }
+
+      if (ambientPlaying) {
+        phase += 0.08;
+        rafId = requestAnimationFrame(renderWave);
+      }
+    };
+
+    renderWave();
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [ambientPlaying, volume]);
 
   useEffect(() => {
     return () => {
@@ -161,6 +206,14 @@ export function AmbientAudioPlayer({
                 : track?.label || "Ambient soundscape"}
             </span>
           </button>
+
+          <canvas
+            ref={waveCanvasRef}
+            width={64}
+            height={20}
+            className="hidden h-5 w-16 sm:block"
+            aria-hidden="true"
+          />
 
           <div className="flex items-center gap-1.5">
             {volume === 0 ? (

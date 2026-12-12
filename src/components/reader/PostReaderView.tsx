@@ -36,6 +36,8 @@ import { useQualityReadTracker } from "@/components/monetisation/useQualityReadT
 import { SaveToCollectionModal } from "@/components/reader/SaveToCollectionModal";
 import { ReportModal } from "@/components/reader/ReportModal";
 import { ShareCardModal } from "@/components/share/ShareCardModal";
+import { CornerFlourish, LiteraryDivider } from "@/components/visuals/LiteraryOrnaments";
+import { getGsap, prefersReducedMotion } from "@/lib/motion/gsap";
 import {
   addComment,
   deleteComment,
@@ -70,6 +72,8 @@ const FONT_SIZE_CLASSES: Record<FontSizeKey, string> = {
 export function PostReaderView({ slug }: { slug: string }) {
   const { profile } = useAuth();
   const articleRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const coverRef = useRef<HTMLDivElement | null>(null);
 
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -79,6 +83,8 @@ export function PostReaderView({ slug }: { slug: string }) {
   const [isFollowing, setIsFollowing] = useState(false);
   const [adsEnabled, setAdsEnabled] = useState(true);
   const [tipsEnabled, setTipsEnabled] = useState(true);
+  const [readProgress, setReadProgress] = useState(0);
+  const [headerScrolledPast, setHeaderScrolledPast] = useState(false);
 
   const [theme, setTheme] = useState<ReadingTheme>("light");
   const [fontSize, setFontSize] = useState<FontSizeKey>("base");
@@ -139,7 +145,78 @@ export function PostReaderView({ slug }: { slug: string }) {
     userId: profile?.uid ?? null,
     readingTimeMinutes: post?.readingTimeMinutes ?? 1,
     enabled: Boolean(post && post.status === "published"),
+    targetRef: articleRef,
   });
+
+  // IntersectionObserver for sticky compact title + scroll reading progress
+  useEffect(() => {
+    if (!post) return;
+    const headerEl = headerRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (headerEl && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setHeaderScrolledPast(!entry.isIntersecting);
+          }
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(headerEl);
+    }
+
+    const onScroll = () => {
+      const bodyEl = articleRef.current;
+      if (!bodyEl) return;
+      const rect = bodyEl.getBoundingClientRect();
+      const total = Math.max(bodyEl.offsetHeight - window.innerHeight * 0.5, 1);
+      const passed = Math.max(0, -rect.top + window.innerHeight * 0.25);
+      setReadProgress(Math.min(100, Math.round((passed / total) * 100)));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [post]);
+
+  // GSAP editorial entrance & cover subtle scroll reveal
+  useEffect(() => {
+    if (!post || prefersReducedMotion()) return;
+    const { gsap } = getGsap();
+    const ctx = gsap.context(() => {
+      if (headerRef.current) {
+        gsap.from(headerRef.current.querySelectorAll("[data-reader-reveal]"), {
+          y: 16,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+      }
+      if (coverRef.current) {
+        gsap.fromTo(
+          coverRef.current.querySelector("img"),
+          { scale: 1.05 },
+          {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: coverRef.current,
+              start: "top 90%",
+              end: "bottom 20%",
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+    });
+    return () => ctx.revert();
+  }, [post]);
 
   const handleTextSelection = () => {
     const sel = window.getSelection()?.toString().trim() ?? "";
@@ -231,31 +308,44 @@ export function PostReaderView({ slug }: { slug: string }) {
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${THEME_CLASSES[theme]}`}>
-      {/* Sticky Reading Controls Bar */}
+      {/* Sticky Reading Controls Bar + Live Reading Progress */}
       <div
-        className={`border-b px-4 py-3 ${
+        className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
           theme === "dark"
             ? "border-stone-800 bg-[#1C1917]/90"
             : "border-border-warm bg-paper/90"
         }`}
       >
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs opacity-80">
-            <Link href="/" className="hover:underline">
+        <div
+          aria-hidden="true"
+          className="h-[2px] bg-accent transition-[width] duration-150"
+          style={{ width: `${readProgress}%` }}
+        />
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5 text-xs opacity-85">
+            <Link href="/" className="shrink-0 hover:underline">
               ← Feed
             </Link>
             <span>·</span>
-            <Link
-              href={`/category/${post.category}`}
-              className="capitalize hover:underline"
-            >
-              {post.category}
-            </Link>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" />
-              {post.readingTimeMinutes} min read
-            </span>
+            {headerScrolledPast ? (
+              <span className="truncate font-serif font-medium">
+                {post.title}
+              </span>
+            ) : (
+              <>
+                <Link
+                  href={`/category/${post.category}`}
+                  className="capitalize hover:underline"
+                >
+                  {post.category}
+                </Link>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" />
+                  {post.readingTimeMinutes} min read
+                </span>
+              </>
+            )}
           </div>
 
           {/* Theme & Font Size Controls */}
@@ -344,8 +434,8 @@ export function PostReaderView({ slug }: { slug: string }) {
         )}
 
         {/* Header & Author */}
-        <header className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+        <header ref={headerRef} className="mb-8">
+          <div data-reader-reveal className="flex flex-wrap items-center justify-between gap-4">
             <Link
               href={`/u/${post.authorUsername}`}
               className="flex items-center gap-3"
@@ -409,13 +499,17 @@ export function PostReaderView({ slug }: { slug: string }) {
           {!isQuoteOrThought && (
             <>
               <h1
+                data-reader-reveal
                 style={{ fontFamily: font.cssFamily }}
                 className="mt-7 text-3xl font-semibold leading-tight sm:text-5xl"
               >
                 {post.title}
               </h1>
               {post.subtitle && (
-                <p className="mt-3 text-lg leading-relaxed opacity-80">
+                <p
+                  data-reader-reveal
+                  className="mt-3 text-lg leading-relaxed opacity-80"
+                >
                   {post.subtitle}
                 </p>
               )}
@@ -424,7 +518,10 @@ export function PostReaderView({ slug }: { slug: string }) {
         </header>
 
         {post.coverImageUrl && !isQuoteOrThought && (
-          <div className="mb-8 overflow-hidden rounded-2xl border border-current/10">
+          <div
+            ref={coverRef}
+            className="mb-8 overflow-hidden rounded-2xl border border-current/10"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={post.coverImageUrl}
@@ -497,10 +594,12 @@ export function PostReaderView({ slug }: { slug: string }) {
           {isQuoteOrThought ? (
             <div
               style={{ ...bg.style, fontFamily: font.cssFamily }}
-              className={`my-6 rounded-2xl border border-current/10 px-8 py-12 shadow-xs ${bg.className} ${
+              className={`relative my-6 rounded-2xl border border-current/10 px-8 py-12 shadow-xs ${bg.className} ${
                 bg.isDark ? "text-[#FAF7F2]" : "text-[#1C1917]"
               }`}
             >
+              <CornerFlourish className="pointer-events-none absolute top-4 left-4 h-7 w-7 opacity-75" />
+              <CornerFlourish className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rotate-180 opacity-75" />
               <p className="whitespace-pre-line text-2xl leading-relaxed sm:text-3xl">
                 {post.quoteText || post.excerpt}
               </p>
@@ -625,7 +724,8 @@ export function PostReaderView({ slug }: { slug: string }) {
           </button>
         </div>
 
-        {/* End-of-Article Native AdSlot */}
+        {/* End-of-Article Literary Divider & AdSlot */}
+        <LiteraryDivider className="my-8" />
         <div className="my-8">
           <AdSlot placement="article_end" enabled={adsEnabled} />
         </div>
